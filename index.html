@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agrotech Model: Oil Palm Growth Dynamics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-green: #2E7D32;
+            --light-green: #E8F5E9;
+            --dark-green: #1B5E20;
+            --text-color: #333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f9fafb;
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: var(--dark-green);
+            text-align: center;
+            border-bottom: 2px solid var(--primary-green);
+            padding-bottom: 0.5rem;
+        }
+        .info-panel {
+            background-color: var(--light-green);
+            border-left: 5px solid var(--primary-green);
+            padding: 1rem;
+            margin: 1.5rem 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .math-text {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            background: #e0e0e0;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+        #result-box {
+            background-color: #fff8e1;
+            border: 2px dashed #ffa000;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.1rem;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .derivative-val {
+            font-size: 1.5rem;
+            color: #d84315;
+            font-weight: bold;
+            margin: 0.5rem 0;
+        }
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Calculus in Agrotech: Oil Palm Growth</h1>
+    
+    <div class="info-panel">
+        <h3>The Bioscience Scenario</h3>
+        <p>As oil palm trees (<i>Elaeis guineensis</i>) age, monitoring their vertical growth is crucial for managing harvesting logistics (e.g., sickle length) and determining replanting cycles. This model uses standard asymptotic growth data inspired by <strong>Malaysian Palm Oil Board (MPOB)</strong> crop studies.</p>
+        <ul>
+            <li><strong>Function f(x):</strong> <span class="math-text">f(x) = 15 * (1 - e^(-0.12x))</span> — Calculates Tree Height (meters) at 'x' years.</li>
+            <li><strong>Derivative f'(x):</strong> <span class="math-text">f'(x) = 1.8 * e^(-0.12x)</span> — Calculates the <i>Growth Rate</i> (meters/year) at that exact moment.</li>
+        </ul>
+        <p><strong>Interactive Task:</strong> Click any point on the growth curve below to calculate the derivative at that specific year and see what it means biologically.</p>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="growthChart"></canvas>
+    </div>
+
+    <div id="result-box">
+        <em>Select a point on the graph above to analyze the biological growth rate.</em>
+    </div>
+
+    <footer>
+        Data modelled for educational purposes. Reference: Standard Von Bertalanffy growth curves in agricultural extensions.
+    </footer>
+</div>
+
+<script>
+    // Generate data for years 0 to 25
+    const years = Array.from({length: 26}, (_, i) => i);
+    
+    // Function f(x): Height of the tree
+    const f = (x) => 15 * (1 - Math.exp(-0.12 * x));
+    
+    // Derivative f'(x): Rate of growth
+    const f_prime = (x) => 1.8 * Math.exp(-0.12 * x);
+
+    // Calculate height data points
+    const heightData = years.map(x => f(x));
+
+    // Chart.js Configuration
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    const growthChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: years,
+            datasets: [{
+                label: 'Tree Height f(x) in Meters',
+                data: heightData,
+                borderColor: '#2E7D32',
+                backgroundColor: 'rgba(46, 125, 50, 0.2)',
+                borderWidth: 3,
+                pointBackgroundColor: '#1B5E20',
+                pointRadius: 5,
+                pointHoverRadius: 8,
+                fill: true,
+                tension: 0.4 // Smooth curve
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+                duration: 1500,
+                easing: 'easeOutQuart'
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: 'Age of Palm Tree (Years)', font: {weight: 'bold'} }
+                },
+                y: {
+                    title: { display: true, text: 'Total Height (Meters)', font: {weight: 'bold'} },
+                    min: 0,
+                    max: 16
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `Height: ${context.parsed.y.toFixed(2)} m`;
+                        }
+                    }
+                }
+            },
+            onClick: (event, elements) => {
+                if (elements.length > 0) {
+                    const dataIndex = elements[0].index;
+                    const x = years[dataIndex];
+                    analyzePoint(x);
+                }
+            }
+        }
+    });
+
+    // Handle Click and Calculate Derivative
+    function analyzePoint(year) {
+        const rateOfChange = f_prime(year);
+        const height = f(year);
+        const resultBox = document.getElementById('result-box');
+        
+        let laymanExplanation = "";
+
+        // Bioscience logic for explanations
+        if (year < 4) {
+            laymanExplanation = "<strong>Immature Phase:</strong> The tree is establishing its root system and canopy. The upward growth rate is highly accelerated, but it yields little to no fruit yet.";
+        } else if (year >= 4 && year <= 12) {
+            laymanExplanation = "<strong>Prime Productive Phase:</strong> Vegetative growth is steady but beginning to gently slow down as the palm allocates maximum biological energy into producing Fresh Fruit Bunches (FFB).";
+        } else if (year > 12 && year <= 20) {
+            laymanExplanation = "<strong>Late Maturity:</strong> The growth rate (derivative) has dropped significantly. The tree is quite tall now, making manual harvesting with a sickle pole much more difficult for plantation workers.";
+        } else {
+            laymanExplanation = "<strong>Senescence / Replanting Phase:</strong> The derivative is approaching zero. Upward growth has largely stalled. The tree is likely over 12-14 meters tall; economically, it is time to fell the tree and replant.";
+        }
+
+        // Update DOM
+        resultBox.innerHTML = `
+            <div>At Year <strong>${year}</strong>, the tree's height is ${height.toFixed(2)} m.</div>
+            <div class="derivative-val">Calculated Growth Rate f'(${year}) = ${rateOfChange.toFixed(3)} meters/year</div>
+            <p style="margin-top: 0.5rem; font-size: 1rem; color: #555;">${laymanExplanation}</p>
+        `;
+    }
+</script>
+
+</body>
+</html>
